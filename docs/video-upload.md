@@ -134,6 +134,10 @@ says "You can leave this page" instead of "keep this page open", and shows
   the upload is logged and the team notified even if the page never reopens.
 - `app/upload/background.ts` is the page side. The request is a plain POST of
   the whole file with no headers, so it needs no CORS preflight.
+- It only runs when the page is opened directly, not inside the WordPress
+  iframe. Chrome starts a background upload paused when an iframe asks for it,
+  and the person would have to press Resume in the notification. Inside the
+  iframe the page uploads the video itself.
 - It is an extra, never a requirement. If the browser has no Background Fetch,
   refuses it (for example inside the WordPress iframe), or the phone gives up,
   the page uploads the video itself exactly as before, continuing from the byte

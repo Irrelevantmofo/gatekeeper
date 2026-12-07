@@ -58,6 +58,11 @@ const timeout = <T>(ms: number, value: T) => new Promise<T>((resolve) => setTime
 export async function backgroundManager(): Promise<BackgroundManager | null> {
   try {
     if (!("serviceWorker" in navigator) || !("BackgroundFetchManager" in window)) return null
+    // Chrome starts a background upload PAUSED when it is asked for from inside
+    // an iframe (a deliberate privacy rule, crbug.com/896311): the person has
+    // to find the notification and press Resume. Inside the WordPress embed the
+    // page therefore uploads the video itself.
+    if (window.top !== window.self) return null
     const forced = new URLSearchParams(window.location.search).has("background")
     if (!forced && !/Android/i.test(navigator.userAgent)) return null
 
