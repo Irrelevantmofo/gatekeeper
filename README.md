@@ -47,6 +47,8 @@ Next.js (App Router) backend serving **two tools** from one deployment:
 | `/api/simulate` | POST | Deterministic score projection for a what-if scenario |
 | `/api/best-path` | POST | "Quickest path to target score" optimizer |
 
+**Private video upload page** (`/upload`, routes under `/api/video-upload/*`): see [`docs/video-upload.md`](./docs/video-upload.md).
+
 Every route also handles `OPTIONS` (CORS preflight). Full request/response shapes: [`docs/credit-analyzer-frontend-contract.md`](./docs/credit-analyzer-frontend-contract.md).
 
 ---
@@ -132,6 +134,7 @@ pnpm lint               # eslint
 Apply the migrations in [`supabase/migrations`](./supabase/migrations) (in order) to a fresh project:
 - `0001_credit_analyzer_init.sql` — `consents`, `reports`, `rate_limits`, `report_analysis`, RLS (deny-all to anon), and the private `credit-reports` storage bucket.
 - `0002_phone_verifications.sql` — OTP code store.
+- `0003_video_uploads.sql` — log for the private video upload page.
 
 Apply via the Supabase SQL editor or CLI (`supabase db push`). Details: [`supabase/README.md`](./supabase/README.md).
 

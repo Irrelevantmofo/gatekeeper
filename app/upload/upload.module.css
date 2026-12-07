@@ -1,0 +1,219 @@
+/*
+ * The upload page is used by one non-technical person on a phone.
+ *
+ * The rule the whole sheet follows: ONLY a button looks like a button. A button
+ * is a solid, square-cornered block with a big label. Nothing else on the page
+ * has a border, a fill, or rounded corners, so nothing else can be mistaken for
+ * something to press. Status is written as plain sentences.
+ *
+ * Colours are fixed here rather than taken from the app theme, so the page
+ * looks the same whatever the phone's light/dark setting is.
+ */
+
+.page {
+  min-height: 100svh;
+  background: #ffffff;
+  color: #14213d;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.45;
+  display: flex;
+  justify-content: center;
+}
+
+.column {
+  width: 100%;
+  max-width: 520px;
+  padding: 40px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.title {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+}
+
+.quiet {
+  margin: 0;
+  color: #4a5568;
+  font-size: 18px;
+}
+
+/* ── Buttons: the only things that look pressable ─────────────────────────── */
+.button {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #0b57d0;
+  color: #ffffff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #083a8c;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #083a8c;
+}
+
+.button:disabled {
+  background: #9aa5b8;
+  box-shadow: 0 4px 0 #7a8499;
+  cursor: default;
+}
+
+.button:focus-visible,
+.input:focus-visible {
+  outline: 4px solid #f5a623;
+  outline-offset: 3px;
+}
+
+/* A second, less important button. Still clearly a button: same shape and size. */
+.buttonSecondary {
+  composes: button;
+  background: #ffffff;
+  color: #0b57d0;
+  box-shadow: inset 0 0 0 3px #0b57d0;
+}
+
+.buttonSecondary:active {
+  transform: none;
+  box-shadow: inset 0 0 0 3px #0b57d0;
+  background: #e8f0fe;
+}
+
+.buttonSecondary:disabled {
+  background: #ffffff;
+  color: #7a8499;
+  box-shadow: inset 0 0 0 3px #9aa5b8;
+}
+
+/* ── Typing boxes ─────────────────────────────────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.label {
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 3px solid #14213d;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #14213d;
+  font: inherit;
+  font-size: 28px;
+  letter-spacing: 0.04em;
+}
+
+/* ── Messages: plain text with a coloured bar down the side, never a box ──── */
+.problem {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 6px solid #b3261e;
+  color: #8c1d18;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 6px solid #f5a623;
+  font-weight: 600;
+}
+
+.success {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 6px solid #1f7a3d;
+  color: #14532d;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* ── Upload progress ──────────────────────────────────────────────────────── */
+.percent {
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 700;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 14px;
+  background: #dfe5ee;
+}
+
+.fill {
+  height: 100%;
+  background: #1f7a3d;
+  transition: width 0.3s linear;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  padding: 12px 0;
+  border-top: 1px solid #dfe5ee;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 18px;
+}
+
+.itemName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.itemState {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.itemDone {
+  composes: itemState;
+  color: #1f7a3d;
+}
+
+.itemFailed {
+  composes: itemState;
+  color: #b3261e;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

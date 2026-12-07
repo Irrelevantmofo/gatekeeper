@@ -11,6 +11,19 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // The video upload page gets its own subdomain (upload.<domain>). Visiting
+  // the bare subdomain lands on the page instead of the lookup tester at "/".
+  // Scoped to hosts starting "upload." so every other domain is untouched.
+  async redirects() {
+    return [
+      {
+        source: "/",
+        has: [{ type: "host", value: "upload\\..*" }],
+        destination: "/upload",
+        permanent: false,
+      },
+    ]
+  },
 }
 
 export default nextConfig

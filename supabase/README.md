@@ -8,6 +8,10 @@ of this.
   `rate_limits`, `report_analysis`), RLS (deny-all to anon; service-role only),
   and the private `credit-reports` Storage bucket.
 
+- `migrations/0002_phone_verifications.sql` — `phone_verifications` (hashed OTP codes).
+- `migrations/0003_video_uploads.sql` — `video_uploads` (log for the private
+  video upload page, see `../docs/video-upload.md`).
+
 Plan reference: [`../docs/credit-analyzer-plan.md`](../docs/credit-analyzer-plan.md) §6.
 
 ## Applying the migration
