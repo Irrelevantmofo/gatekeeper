@@ -141,7 +141,10 @@ export function getDriveConfig(): DriveConfig | null {
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
   // Vercel stores the key on one line with literal \n sequences.
   const privateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n")
-  const folderId = process.env.UPLOAD_DRIVE_FOLDER_ID
+  // Accept the folder's whole address as well as the bare ID: pasting the link
+  // from the browser is the natural mistake, and Drive answers it with a 404.
+  const rawFolder = process.env.UPLOAD_DRIVE_FOLDER_ID?.trim()
+  const folderId = rawFolder?.match(/\/folders\/([\w-]+)/)?.[1] ?? rawFolder
   if (!clientEmail || !privateKey || !folderId) return null
   return { clientEmail, privateKey, folderId }
 }
