@@ -121,12 +121,39 @@ run `pnpm dev`, open `http://localhost:3000/upload`, and sign in with the code
 | Open the WordPress page, sign in, close the browser, open it again | Still signed in; goes straight to "Choose videos". |
 | Put the iframe on a page of any other website | The browser refuses to show it. |
 
+## Background upload on Android
+
+On Android Chrome the page hands the videos to the phone itself (the Background
+Fetch API), so the upload carries on with the screen locked, another app open,
+or the browser closed. Android shows its own progress notification. The page
+says "You can leave this page" instead of "keep this page open", and shows
+"All done" when it is opened again.
+
+- `public/upload-sw.js` is the service worker (scope `/upload`). When the phone
+  finishes or gives up it calls `/api/video-upload/check` for each video, so
+  the upload is logged and the team notified even if the page never reopens.
+- `app/upload/background.ts` is the page side. The request is a plain POST of
+  the whole file with no headers, so it needs no CORS preflight.
+- It is an extra, never a requirement. If the browser has no Background Fetch,
+  refuses it (for example inside the WordPress iframe), or the phone gives up,
+  the page uploads the video itself exactly as before, continuing from the byte
+  Drive has reached. Only uploads starting at byte 0 go to the phone.
+- iPhones and desktop browsers are unchanged. Adding `?background` to the page
+  address forces the background path on desktop Chrome, for testing.
+- Every background upload leaves a log line starting
+  `[video-upload] background:` with how it ended (`page:success:none`,
+  `page:failure:bad-status`, `page:refused:...`, `worker:backgroundfetchfail:...`).
+
 ## Not yet verified
 
-Built and tested with Google Drive, Supabase and GoHighLevel simulated. The
-first real upload should confirm: the service account can create the upload
-session in the Shared Drive folder, the browser's chunk requests to Google are
-accepted from the upload origin, the code text arrives, and the sign-in is
-remembered inside the WordPress iframe on Sam's own phone. On an iPhone, Safari
-may spend time preparing a video after it is picked and before the percent
-starts moving.
+A real sign-in and a real upload to the Shared Drive folder have been done
+(7 December 2026). Still to confirm on real phones:
+
+- The Android background upload. It has not been run on a phone. The open
+  points are whether Google accepts the plain POST on the upload link, whether
+  Chrome allows Background Fetch inside the WordPress iframe, and how the phone
+  copes with a very large video. Each of these falls back to the in-page
+  upload, and the `[video-upload] background:` log line says which happened.
+- That the sign-in is remembered inside the WordPress iframe on Sam's own phone.
+- On an iPhone, Safari may spend time preparing a video after it is picked and
+  before the percent starts moving.

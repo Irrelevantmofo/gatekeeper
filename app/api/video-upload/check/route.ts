@@ -25,11 +25,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This page is not set up yet. Please tell Joshua." }, { status: 500 })
   }
 
-  let body: { uploadId?: string }
+  let body: { uploadId?: string; note?: string }
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 400 })
+  }
+
+  // How a background upload ended on the phone, for the logs. It happens out of
+  // sight, so this line is the only record of why one fell back or failed.
+  if (typeof body.note === "string" && body.note) {
+    console.log("[video-upload] background:", body.note.slice(0, 200).replace(/[^ -~]/g, " "), body.uploadId)
   }
 
   const row = await findUpload(supabase, body.uploadId ?? "", session.phone)

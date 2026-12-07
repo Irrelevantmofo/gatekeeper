@@ -32,14 +32,14 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
   return data
 }
 
-interface StartResponse {
+export interface StartResponse {
   uploadId: string
   done?: boolean
   sessionUri?: string
   offset?: number
 }
 
-interface CheckResponse {
+export interface CheckResponse {
   done: boolean
   gone?: boolean
 }
@@ -69,6 +69,27 @@ const storage = {
     } catch {}
   },
 }
+
+/**
+ * Ask the server for an upload link for this file, continuing an earlier
+ * upload of the same file when there is one. Used by the background path;
+ * uploadVideo below does the same inside its retry loop.
+ */
+export async function beginUpload(file: File): Promise<StartResponse> {
+  const key = resumeKey(file)
+  const started = await post<StartResponse>("start", {
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    resumeId: storage.get(key),
+  })
+  if (started.done) storage.remove(key)
+  else storage.set(key, started.uploadId)
+  return started
+}
+
+/** The upload of this file is finished; stop remembering it. */
+export const forgetUpload = (file: File) => storage.remove(resumeKey(file))
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
