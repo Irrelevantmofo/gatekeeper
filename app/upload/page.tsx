@@ -5,6 +5,7 @@ import styles from "./upload.module.css"
 import {
   type BackgroundJob,
   type BackgroundManager,
+  backgroundBusy,
   backgroundManager,
   clearJob,
   loadJob,
@@ -67,8 +68,14 @@ export default function UploadPage() {
         if (!res.signedIn) return setStage("phone")
         // Reopened while the phone was uploading: show that, not a fresh start.
         const job = loadJob()
-        if (job) void rejoin(job)
-        else setStage("ready")
+        if (job) return void rejoin(job)
+        setStage("ready")
+        // Nothing is uploading here, so let the server catch up on any upload
+        // the phone finished while the page was closed.
+        void backgroundManager()
+          .then(backgroundBusy)
+          .then((busy) => (busy ? undefined : post("session", { settle: true })))
+          .catch(() => undefined)
       })
       .catch(() => setStage("phone"))
   }, [])

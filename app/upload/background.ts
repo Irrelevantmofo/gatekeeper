@@ -38,6 +38,7 @@ interface FetchRegistration extends EventTarget {
 export interface BackgroundManager {
   fetch(id: string, requests: Request[], options: Record<string, unknown>): Promise<FetchRegistration>
   get(id: string): Promise<FetchRegistration | undefined>
+  getIds(): Promise<string[]>
 }
 
 // With the page on screen, this many looks in a row (about two minutes) with
@@ -89,7 +90,9 @@ export async function startBackground(
       }),
   )
   await manager.fetch(job.id, requests, {
-    title: uploads.length === 1 ? "Uploading your video" : `Uploading your ${uploads.length} videos`,
+    // Android adds its own words under this ("Download complete" at the end),
+    // so the title has to read sensibly both during and after.
+    title: uploads.length === 1 ? "Your video upload" : `Your upload of ${uploads.length} videos`,
     icons: [{ src: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     uploadTotal: uploads.reduce((sum, upload) => sum + upload.file.size, 0),
   })
@@ -150,6 +153,16 @@ export function watchBackground(
     }
     void look(false)
   })
+}
+
+/** True while the phone is still working on an upload started from this browser. */
+export async function backgroundBusy(manager: BackgroundManager | null): Promise<boolean> {
+  if (!manager) return false
+  try {
+    return (await manager.getIds()).some((id) => id.startsWith(ID_PREFIX))
+  } catch {
+    return false
+  }
 }
 
 export function loadJob(): BackgroundJob | null {

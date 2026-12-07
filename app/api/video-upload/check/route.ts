@@ -18,24 +18,18 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Not allowed." }, { status: 403 })
 
   const session = readSession(request)
+  // The phone's worker reports here with the page closed. Read its note before
+  // the sign-in check: "signed out" is itself one of the things worth knowing.
+  const body = (await request.json().catch(() => ({}))) as { uploadId?: string; note?: string }
+  if (typeof body.note === "string" && body.note) {
+    const note = body.note.slice(0, 200).replace(/[^ -~]/g, " ")
+    console.log("[video-upload] background:", note, session ? "signed-in" : "signed-out", String(body.uploadId).slice(0, 36))
+  }
   if (!session) return NextResponse.json({ error: "Please sign in again.", signedOut: true }, { status: 401 })
 
   const supabase = getSupabaseAdmin()
   if (!supabase) {
     return NextResponse.json({ error: "This page is not set up yet. Please tell Joshua." }, { status: 500 })
-  }
-
-  let body: { uploadId?: string; note?: string }
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 400 })
-  }
-
-  // How a background upload ended on the phone, for the logs. It happens out of
-  // sight, so this line is the only record of why one fell back or failed.
-  if (typeof body.note === "string" && body.note) {
-    console.log("[video-upload] background:", body.note.slice(0, 200).replace(/[^ -~]/g, " "), body.uploadId)
   }
 
   const row = await findUpload(supabase, body.uploadId ?? "", session.phone)

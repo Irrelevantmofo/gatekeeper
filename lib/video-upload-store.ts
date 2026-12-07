@@ -24,6 +24,30 @@ export async function findUpload(supabase: SupabaseClient, id: string, phone: st
   return (data as VideoUploadRow | null) ?? null
 }
 
+// Google keeps an unfinished upload for a week; older rows cannot change.
+const SETTLE_WINDOW_MS = 6 * 24 * 60 * 60 * 1000
+
+// Bring this phone's unfinished rows up to date with Drive. A background
+// upload on Android finishes with the page closed, and the phone's own report
+// back is not guaranteed to arrive, so the next visit to the page settles it.
+export async function settleUploads(supabase: SupabaseClient, phone: string): Promise<void> {
+  const { data } = await supabase
+    .from("video_uploads")
+    .select(COLUMNS)
+    .eq("phone", phone)
+    .eq("status", "uploading")
+    .gte("created_at", new Date(Date.now() - SETTLE_WINDOW_MS).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(10)
+  await Promise.all(
+    ((data as VideoUploadRow[] | null) ?? []).map((row) =>
+      refreshUpload(supabase, row).catch((err) =>
+        console.log("[video-upload] settle failed:", err instanceof Error ? err.message : err),
+      ),
+    ),
+  )
+}
+
 export type UploadProgress = { done: true } | { done: false; offset: number } | { done: false; gone: true }
 
 // Ask Drive where an upload stands. When Drive says it is finished, mark the row

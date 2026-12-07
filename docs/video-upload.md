@@ -140,6 +140,9 @@ says "You can leave this page" instead of "keep this page open", and shows
   Drive has reached. Only uploads starting at byte 0 go to the phone.
 - iPhones and desktop browsers are unchanged. Adding `?background` to the page
   address forces the background path on desktop Chrome, for testing.
+- The phone's report back is not relied on. Whenever the page is opened with
+  nothing uploading, it asks the server to settle that phone's unfinished rows
+  against Drive (`{ settle: true }` on `/api/video-upload/session`).
 - Every background upload leaves a log line starting
   `[video-upload] background:` with how it ended (`page:success:none`,
   `page:failure:bad-status`, `page:refused:...`, `worker:backgroundfetchfail:...`).

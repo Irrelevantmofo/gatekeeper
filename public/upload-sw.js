@@ -12,7 +12,17 @@
 const ID_PREFIX = "vu:"
 
 self.addEventListener("install", () => self.skipWaiting())
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))
+self.addEventListener("activate", (event) => event.waitUntil(Promise.all([self.clients.claim(), report("worker:activate")])))
+
+// A line in the server log. Nothing here is visible to anyone otherwise.
+function report(note, uploadId) {
+  return fetch("/api/video-upload/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uploadId, note }),
+    credentials: "same-origin",
+  }).catch(() => {})
+}
 
 // The registration id is "vu:" + the upload ids, comma-separated.
 function uploadIds(registration) {
@@ -21,30 +31,22 @@ function uploadIds(registration) {
 
 function confirmWithServer(event) {
   const note = `worker:${event.type}:${event.registration.failureReason || "none"}`
-  return Promise.all(
-    uploadIds(event.registration).map((uploadId) =>
-      fetch("/api/video-upload/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uploadId, note }),
-        credentials: "same-origin",
-      }).catch(() => {}),
-    ),
-  )
+  return Promise.all(uploadIds(event.registration).map((uploadId) => report(note, uploadId)))
 }
 
 async function settle(event, title) {
-  await confirmWithServer(event)
-  // Changes the wording on the phone's own notification.
+  // Changes the wording on the phone's own notification. First, so it does
+  // not wait on the network.
   if (title && event.updateUI) await event.updateUI({ title }).catch(() => {})
+  await confirmWithServer(event)
 }
 
 self.addEventListener("backgroundfetchsuccess", (event) => {
-  event.waitUntil(settle(event, "Your videos are uploaded"))
+  event.waitUntil(settle(event, "Your video upload is finished"))
 })
 
 self.addEventListener("backgroundfetchfail", (event) => {
-  event.waitUntil(settle(event, "Upload stopped. Open the upload page to finish."))
+  event.waitUntil(settle(event, "Video upload stopped. Open the upload page."))
 })
 
 self.addEventListener("backgroundfetchabort", (event) => {
