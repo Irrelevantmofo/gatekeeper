@@ -40,6 +40,10 @@ session, Drive calls), `lib/video-upload-store.ts` (the log table).
   re-checked against that list on every request. Remove a number to sign that
   person out. Change `UPLOAD_SESSION_VERSION` to sign everyone out.
 - Every route rejects requests that do not come from the page's own origin.
+  They bypass the `ALLOWED_ORIGINS` guard in `proxy.ts` for that reason; every
+  other route stays guarded.
+- Only creditcrb.com may show the page in an iframe (`frame-ancestors`, set in
+  `next.config.mjs`; override with `UPLOAD_EMBED_ORIGINS` at build time).
 - The page can only add files. It cannot list, open or delete anything in Drive.
 - The Google service account should be a member of the one Shared Drive only.
 - The dev bypass code (`OTP_BYPASS=on`) is ignored by this page in production
@@ -58,8 +62,9 @@ session, Drive calls), `lib/video-upload-store.ts` (the log table).
    account's email as **Contributor**. Add the team as members. Create a folder
    for the videos and copy its id from the URL.
 4. **Vercel env vars:** everything in the "Private video upload page" block of
-   `.env.example`. If `ALLOWED_ORIGINS` is set, add the upload origin to it.
-   Redeploy.
+   `.env.example`. `ALLOWED_ORIGINS` needs no change: `proxy.ts` lets
+   `/api/video-upload/*` through because those routes check origin and session
+   themselves. Redeploy.
 5. **GoHighLevel:** the token already needs `conversations/message.write` for
    the credit analyzer's codes; nothing new.
 6. **Domain:** in Vercel add `upload.creditcrb.com` to this project, and add the
@@ -71,6 +76,30 @@ session, Drive calls), `lib/video-upload-store.ts` (the log table).
    `x-upload-secret` header against `UPLOAD_NOTIFY_SECRET`.
 8. **Sam's phone:** open the page, sign in once, then use the browser menu's
    "Add to Home screen" so it becomes an "Upload Videos" icon.
+
+## Showing it on the WordPress site
+
+The page is embedded in a WordPress page with an iframe. In the WordPress
+editor add a **Custom HTML** block containing:
+
+```html
+<iframe
+  src="https://gatekeeper-gold.vercel.app/upload"
+  title="Upload Videos"
+  allow="screen-wake-lock"
+  style="display:block;width:100%;height:90vh;min-height:680px;border:0;">
+</iframe>
+```
+
+- Use a page template with no header, menu, sidebar or footer if the theme has
+  one (often called "Canvas" or "Blank"), so the upload button is the only
+  thing on the screen to press.
+- Set the page to "noindex" in the SEO plugin and leave it out of the menus.
+- The sign-in cookie is `SameSite=None; Secure; Partitioned` so it works inside
+  the iframe. A phone signed in on the WordPress page is not signed in when
+  opening the app's own address directly, and the other way round.
+- If the site later moves to another domain, set `UPLOAD_EMBED_ORIGINS` and
+  redeploy, or the browser will refuse to show the iframe.
 
 ## Testing
 
@@ -89,12 +118,15 @@ run `pnpm dev`, open `http://localhost:3000/upload`, and sign in with the code
 | Close the page mid-upload, reopen, choose the same video | Continues from where it stopped. |
 | Choose a photo or PDF | "That was not a video." |
 | Open `/upload` in a private window | Asks for the phone number again. |
+| Open the WordPress page, sign in, close the browser, open it again | Still signed in; goes straight to "Choose videos". |
+| Put the iframe on a page of any other website | The browser refuses to show it. |
 
 ## Not yet verified
 
 Built and tested with Google Drive, Supabase and GoHighLevel simulated. The
 first real upload should confirm: the service account can create the upload
 session in the Shared Drive folder, the browser's chunk requests to Google are
-accepted from the upload origin, and the code text arrives. On an iPhone, Safari
+accepted from the upload origin, the code text arrives, and the sign-in is
+remembered inside the WordPress iframe on Sam's own phone. On an iPhone, Safari
 may spend time preparing a video after it is picked and before the percent
 starts moving.

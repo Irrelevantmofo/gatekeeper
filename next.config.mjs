@@ -1,3 +1,10 @@
+// Sites allowed to show the upload page inside an iframe. Everyone else is
+// refused by the browser, so the page cannot be framed by a look-alike site.
+const uploadEmbedOrigins = (process.env.UPLOAD_EMBED_ORIGINS || "https://creditcrb.com https://www.creditcrb.com")
+  .split(/[\s,]+/)
+  .filter(Boolean)
+  .join(" ")
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // unpdf bundles a serverless PDF.js build; load it at runtime rather than
@@ -10,6 +17,15 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+  },
+  // Only the WordPress site (and this app itself) may put /upload in an iframe.
+  async headers() {
+    return [
+      {
+        source: "/upload",
+        headers: [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${uploadEmbedOrigins}` }],
+      },
+    ]
   },
   // The video upload page gets its own subdomain (upload.<domain>). Visiting
   // the bare subdomain lands on the page instead of the lookup tester at "/".

@@ -38,7 +38,18 @@ function rejectionHeaders(origin: string | null): Record<string, string> {
   }
 }
 
+// The private video upload page (/upload) is served by this same deployment and
+// calls /api/video-upload/* from its own origin. Those routes are NOT open: each
+// one refuses any request whose Origin is not this host, and all but sign-in
+// require the signed session cookie (lib/video-upload.ts). They are let through
+// here because ALLOWED_ORIGINS lists the OTHER sites that may call this API, and
+// this deployment's own address is deliberately not on it. Adding it there
+// instead would also open every other route to the lookup tester page at "/".
+const SELF_GUARDED_PREFIX = "/api/video-upload/"
+
 export default function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith(SELF_GUARDED_PREFIX)) return NextResponse.next()
+
   const guard = readGuardConfig({
     ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
     GATEKEEPER_SECRET: process.env.GATEKEEPER_SECRET,

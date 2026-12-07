@@ -60,11 +60,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This page is not set up yet. Please tell Joshua." }, { status: 500 })
   }
 
+  // The page is shown inside an iframe on the WordPress site, a different site
+  // from this one, so the browser treats this cookie as third-party. SameSite=None
+  // lets it be sent from the iframe at all; Partitioned keeps it in a jar that
+  // only exists for "this app embedded in that site", which is what browsers that
+  // block third-party cookies still allow. Cross-site requests are stopped by the
+  // Origin check in every route, not by SameSite. (Plain http://localhost cannot
+  // set Secure cookies, hence Lax in development.)
+  const production = process.env.NODE_ENV === "production"
   const response = NextResponse.json({ status: "verified" })
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: production,
+    sameSite: production ? "none" : "lax",
+    partitioned: production,
     path: "/",
     maxAge: SESSION_MAX_AGE_SEC,
   })
